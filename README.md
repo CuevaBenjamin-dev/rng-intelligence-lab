@@ -11,6 +11,7 @@ python --version
 python -m src.baseline
 python -m src.experiment_e01
 python -m src.experiment_e02
+python -m src.experiment_pipeline
 python -m src.experiment_data_validation
 python -m unittest discover -s tests -v
 ```
@@ -61,6 +62,14 @@ La validez de `valid_events` es estructural. `report.eligibility` informa por se
 
 El perfil usa un par de tiempos compartidos para los campos contextuales no nulos. No acredita la procedencia declarada, ni la semántica de conteos o la completitud de eventos previos. El contrato real sigue pendiente de aprobación; este motor no habilita datos del cliente ni el análisis confirmatorio.
 
+## Pipeline sintético y calidad
+
+Ejecuta `python -m src.experiment_pipeline`. El generador usa semillas explícitas y reutiliza E01 para escenarios uniformes o sesgados (`P(1)=0.08`) y E02 para una cadena uniforme con repetición adicional `q=0.02`. `GenerationConfig` fija semilla maestra, sesiones, eventos por sesión, escenario y tasa de contexto faltante. Deriva subsemillas para resultados y contexto; produce identificadores, secuencias y tiempos sintéticos. `inject_defects` introduce errores en **copias** separadas. La demostración incluye dos sesiones uniformes, un lote con defectos, uno sesgado y otro dependiente; imprime reportes JSON descriptivos.
+
+`run_pipeline` conserva por índice original el evento, la copia normalizada, incidencias, cuarentena y etiqueta. Solo expone `previous_result` como candidato previo cuando `EligibilityFinding` es positivo; los demás contextos quedan como evidencia sin elegibilidad automática. `quality_report` distingue filas inválidas de incidencias, faltantes originales de campos excluidos por elegibilidad, y cuenta las 36 categorías. Las repeticiones usan únicamente pares adyacentes del lote, válidos, de la misma sesión y con secuencia contigua; informa su denominador efectivo. No emite valores p ni construye datos de entrenamiento.
+
+La CI mínima en `.github/workflows/ci.yml` ejecuta pruebas y demostración en push a `review/**` y Pull Requests hacia `main`. El estado de cada ejecución debe comprobarse en GitHub. Todo el pipeline es de laboratorio y no habilita datos reales; T004/T005 siguen pendientes y T007 continúa bloqueada para datos reales.
+
 ## Archivos centrales
 
 - `PROJECT_MEMORY.md`: memoria técnica, hipótesis, alcance, decisiones, evidencias y roadmap.
@@ -73,7 +82,8 @@ El perfil usa un par de tiempos compartidos para los campos contextuales no nulo
 - `src/experiment_e01.py`: corridas y reporte sintético E01.
 - `src/temporal_audit.py` y `src/experiment_e02.py`: prueba y calibración temporal E02.
 - `src/data_contract.py`, `src/data_validation.py` y `src/experiment_data_validation.py`: perfil, validador y demostración sintética.
-- `tests/`: pruebas automatizadas de E00, E01, E02 y validación de datos.
+- `src/synthetic_events.py`, `src/data_pipeline.py`, `src/data_quality.py` y `src/experiment_pipeline.py`: generación, trazabilidad, calidad y demostración integradas.
+- `tests/`: pruebas automatizadas de E00, E01, E02, validación y pipeline sintético.
 
 ## Flujo de trabajo
 
