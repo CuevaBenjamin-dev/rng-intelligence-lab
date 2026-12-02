@@ -11,12 +11,12 @@ from src.synthetic_events import GenerationConfig
 from src.temporal_audit import adjacent_repeat_count
 
 
-def _session(row: PipelineRow) -> str:
+def _session(row: PipelineRow) -> str | None:
     if isinstance(row.original, Mapping):
         value = row.original.get("session_id")
-        if type(value) is str and value:
+        if type(value) is str and value.strip():
             return value
-    return "<sin sesión válida>"
+    return None
 
 
 def quality_report(pipeline: PipelineResult, config: GenerationConfig | None = None) -> dict[str, Any]:
@@ -30,22 +30,30 @@ def quality_report(pipeline: PipelineResult, config: GenerationConfig | None = N
         field: sum(not isinstance(row.original, Mapping) or row.original.get(field) is None for row in rows)
         for field in sorted(OPTIONAL_FIELDS)
     }
+    valid_nonnull = {
+        field: sum(row.normalized[field] is not None for row in valid)
+        for field in sorted(OPTIONAL_FIELDS)
+    }
     absolute = {number: 0 for number in range(1, 37)}
     if valid:
         absolute, _ = frequencies(row.label for row in valid)
     sessions: dict[str, dict[str, int]] = {}
+    without_session = {"processed": 0, "valid": 0, "invalid": 0, "sequence_gaps": 0, "order_issues": 0}
     last_valid: dict[str, PipelineRow] = {}
     gaps: list[dict[str, Any]] = []
     for row in rows:
         session = _session(row)
-        summary = sessions.setdefault(session, {"processed": 0, "valid": 0, "invalid": 0, "sequence_gaps": 0,
-                                                "order_issues": 0})
+        summary = (sessions.setdefault(session, {"processed": 0, "valid": 0, "invalid": 0,
+                                                "sequence_gaps": 0, "order_issues": 0})
+                   if session is not None else without_session)
         summary["processed"] += 1
         summary["invalid" if row.quarantined else "valid"] += 1
         summary["order_issues"] += sum(issue.code in ("SEQUENCE_ORDER", "TIME_ORDER", "DUPLICATE_POSITION")
                                        for issue in row.issues)
         if row.quarantined:
             continue
+        if session is None:
+            raise RuntimeError("structurally valid row has no session")
         prior = last_valid.get(session)
         if prior is not None:
             skipped = row.normalized["sequence_number"] - prior.normalized["sequence_number"] - 1
@@ -67,6 +75,7 @@ def quality_report(pipeline: PipelineResult, config: GenerationConfig | None = N
         row.normalized["previous_result"] is not None and row.candidate_before_result["previous_result"] is None
         for row in valid
     )
+    previous_present_valid = valid_nonnull["previous_result"]
     return {
         "processed": total,
         "valid": len(valid),
@@ -78,12 +87,22 @@ def quality_report(pipeline: PipelineResult, config: GenerationConfig | None = N
         "issues_by_field": dict(sorted(issue_fields.items())),
         "duplicate_or_conflict_issues": {code: issue_codes[code] for code in ("DUPLICATE_ID", "DUPLICATE_POSITION", "LABEL_CONFLICT", "DUPLICATE_CONFLICT")},
         "original_missing_by_optional_field": missing,
-        "optional_coverage": {field: {"present": total - count, "denominator": total} for field, count in missing.items()},
+        "original_presence_by_optional_field": {
+            field: {"present": total - count, "denominator": total} for field, count in missing.items()
+        },
+        "valid_nonnull_by_optional_field": {
+            field: {"present": count, "denominator": len(valid)} for field, count in valid_nonnull.items()
+        },
         "previous_result_excluded_by_eligibility": excluded_previous,
+        "previous_result_eligibility": {
+            "eligible": previous_present_valid - excluded_previous,
+            "denominator_valid_nonnull": previous_present_valid,
+        },
         "historical_eligibility_by_code": dict(sorted(eligibility.items())),
         "result_frequencies": {str(number): absolute[number] for number in range(1, 37)},
         "result_frequency_denominator": len(valid),
         "sessions": dict(sorted(sessions.items())),
+        "rows_without_valid_session": without_session,
         "sequence_gaps": gaps,
         "adjacent_valid_pair_count": pair_count,
         "adjacent_repeat_count": repeat_count,
