@@ -10,7 +10,8 @@ El objetivo final es evaluar con evidencia la distribución, independencia y pos
 |---|---|---|
 | Preparación | Acordar preguntas, activos, fuentes, métricas, riesgos y responsables | Este borrador; T004 pendiente |
 | Laboratorio | Controles sintéticos locales y pruebas reproducibles | E00–E02 integrados |
-| Datos aprobados | Analizar exportación autorizada y minimizada, preferiblemente de réplica aislada | Bloqueada por autorización y contrato de datos validado |
+| Piloto de calidad | Recibir muestra mínima solo con permiso específico y controles de seguridad | Pendiente; no habilita análisis confirmatorio |
+| Contrato validado | Revisar esquema, tiempos, procedencia y calidad con muestra piloto autorizada | Pendiente de piloto |
 | Evaluación | Auditoría estadística y, solo si se justifica, comparación predictiva fuera de muestra | Bloqueada por T004, T005 y T007 |
 | Mitigación | Informe privado, correcciones del responsable y revalidación autorizada | Condicional a hallazgos comprobados |
 
@@ -33,6 +34,10 @@ El titular o representante facultado debe documentar: identidad y contacto respo
 
 Usar solo los campos necesarios, preferir agregados y evitar identificadores personales, credenciales, cookies, tokens y datos brutos de participantes. Guardar cualquier exportación aprobada fuera de este repositorio público, con acceso restringido y plazo de retención acordado. No alterar probabilidades ni interferir en sorteos. Separar hechos reportados, hipótesis y evidencia; una asociación no demuestra causalidad ni intención. Los hallazgos específicos se comunicarán solo por el canal privado autorizado.
 
-## Puertas para habilitar datos reales y T007
+## Puertas separadas para datos reales
 
-Todas deben cumplirse y quedar registradas antes de importar un evento real: (1) autorización verificable y alcance vigente; (2) fuente, campos, tiempos y procedencia acordados; (3) evaluación de minimización, almacenamiento, acceso y eliminación aprobada; (4) contrato de datos y controles de calidad revisados con muestras autorizadas fuera del repositorio; (5) hipótesis, métodos, partición cronológica, métricas y plan de tamaño muestral predefinidos; (6) responsable de reporte y suspensión designado. La preparación de estos documentos no satisface ninguna puerta por sí sola. T004 y T005 continúan pendientes de aprobación.
+1. **Muestra piloto:** antes de recibirla, obtener permiso específico y verificable del titular para fuente, campos, volumen, periodo, finalidad de calidad, entorno aislado, responsables, retención, eliminación y canal de incidencias. Aprobar minimización y acceso. No autoriza inferencia confirmatoria.
+2. **Validación del contrato:** solo con la muestra autorizada y fuera del repositorio público, comprobar esquema, sesiones, orden, relojes, procedencia, faltantes y disponibilidad efectiva. Revisar el contrato si fallan supuestos.
+3. **Análisis confirmatorio:** después de validar el contrato, obtener aprobación explícita del alcance analítico y preregistrar hipótesis, métricas, cortes cronológicos, tamaño muestral y reporte. Reservar datos no usados en piloto ni exploración.
+
+Estos borradores no satisfacen ninguna puerta. T004/T005 siguen pendientes y T007 real permanece bloqueada hasta el permiso de piloto y sus controles.
