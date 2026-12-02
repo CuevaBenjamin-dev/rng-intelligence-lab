@@ -77,7 +77,9 @@ El perfil usa un par de tiempos compartidos para los campos contextuales no nulo
 
 ## Flujo de trabajo
 
-Leer memoria → seleccionar tarea → implementar → probar → actualizar memoria → revisar diff → commit.
+Cada tarea de implementación debe identificar la rama de revisión, leer la memoria persistente, implementar el alcance, ejecutar pruebas, revisar el diff y los archivos nuevos, y actualizar `PROJECT_MEMORY.md`. Si las comprobaciones pasan, se agregan únicamente los archivos de la tarea, se verifica el diff staged, se hace commit descriptivo y push a la rama indicada. El informe final incluye SHA, enlace directo al commit y estado de Git. Si falla una comprobación, se informa el bloqueo sin publicar cambios defectuosos.
+
+No se hace push directo a `main`, force-push ni merge automático. La integración mediante Pull Request queda sujeta a aprobación humana.
 
 El repositorio actual en GitHub es público por decisión expresa del responsable técnico. Solo se publica el laboratorio sintético: no subir datos reales del cliente, secretos ni resultados sensibles sin autorización específica. Antes de trabajar sobre un sistema real, confirmar alcance y permiso escrito.
 
