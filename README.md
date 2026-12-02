@@ -70,6 +70,12 @@ Ejecuta `python -m src.experiment_pipeline`. El generador usa semillas explícit
 
 La CI mínima en `.github/workflows/ci.yml` ejecuta versión de Python, pruebas y demostración en push a `review/**` y Pull Requests hacia `main`. Usa `ubuntu-24.04` y Python `3.14.2`: el [manifiesto oficial de versiones](https://github.com/actions/python-versions/blob/main/versions-manifest.json) incluye `python-3.14.2-linux-24.04-x64.tar.gz`. Las acciones oficiales están fijadas a SHA, checkout no persiste credenciales y el token solo tiene `contents: read`. La ejecución anterior en `ubuntu-latest` falló en `setup-python` porque esa versión no estaba disponible para Ubuntu 26.04; no llegó a ejecutar pruebas. Comprobar el estado de cada ejecución nueva en GitHub. Todo el pipeline es de laboratorio y no habilita datos reales; T004/T005 siguen pendientes y T007 continúa bloqueada para datos reales.
 
+## Controles contextuales sintéticos E03/E04
+
+Lee primero los protocolos fijados de [E03](docs/experiments/E03.md) y [E04](docs/experiments/E04.md). Ejecuta `python -m src.experiment_e03` y `python -m src.experiment_e04` desde la raíz. Cada escenario usa 100 corridas de 3600 eventos, dos grupos equilibrados, 199 permutaciones y semillas maestras predefinidas. El estadístico primario es Pearson en una tabla 2×36; el valor p por permutación conserva márgenes, incluye empates y nunca es cero. La familia E03/E04 usa α=0.05 con Bonferroni (0.025 por contraste). Se informan tasas de rechazo, intervalos Wilson, V de Cramér medio y frecuencias por grupo. Las corridas extensas se ejecutan manualmente; la CI conserva la suite y la demostración breve del pipeline.
+
+E03 compara niveles inventados de `viewer_count`: control independiente, asociación artificial de marginal teórica uniforme y sesgo marginal sin asociación. E04 usa arreglos inventados `selections_1_to_36` con concentración baja o alta y controles independiente y asociado. El contexto y su disponibilidad se fijan antes de sortear `result`. `run_pipeline` conserva trazabilidad y excluye filas inválidas; el uso analítico de estos campos se justifica solo por los mecanismos sintéticos y los protocolos, sin habilitarlos como predictores generales. Estas pruebas evalúan métodos, no al cliente; no justifican inferencia causal ni predicción operativa.
+
 ## Archivos centrales
 
 - `PROJECT_MEMORY.md`: memoria técnica, hipótesis, alcance, decisiones, evidencias y roadmap.
@@ -77,12 +83,14 @@ La CI mínima en `.github/workflows/ci.yml` ejecuta versión de Python, pruebas 
 - [Alcance de auditoría](docs/AUDIT_SCOPE.md): puertas de autorización propuestas (T004).
 - [Contrato de datos](docs/DATA_CONTRACT.md): esquema y reglas preliminares, solo ejemplos sintéticos.
 - [Protocolo científico](docs/SCIENTIFIC_PROTOCOL.md): hipótesis y evaluación cronológica propuestas (T005).
+- [Protocolos E03 y E04](docs/experiments/E03.md) y [E04](docs/experiments/E04.md): diseños contextuales sintéticos fijados antes de la evaluación.
 - `src/baseline.py`: primer control sintético E00.
 - `src/statistical_audit.py`: generadores, frecuencias y prueba chi-cuadrado E01.
 - `src/experiment_e01.py`: corridas y reporte sintético E01.
 - `src/temporal_audit.py` y `src/experiment_e02.py`: prueba y calibración temporal E02.
 - `src/data_contract.py`, `src/data_validation.py` y `src/experiment_data_validation.py`: perfil, validador y demostración sintética.
 - `src/synthetic_events.py`, `src/data_pipeline.py`, `src/data_quality.py` y `src/experiment_pipeline.py`: generación, trazabilidad, calidad y demostración integradas.
+- `src/contextual_simulation.py`, `src/contextual_audit.py`, `src/contextual_experiment.py`, `src/experiment_e03.py` y `src/experiment_e04.py`: controles contextuales, contraste compartido y corridas extensas.
 - `tests/`: pruebas automatizadas de E00, E01, E02, validación y pipeline sintético.
 
 ## Flujo de trabajo

@@ -15,7 +15,7 @@ Cada contraste requiere especificar antes de observar datos reales población, p
 | H05 | Cambios de régimen o versión | Series por tiempo y versión, ventanas predefinidas y pruebas de cambio apropiadas; controlar múltiples ventanas e intervalos dependientes |
 | H06 | Datos recientes más informativos | Comparar ventanas históricas fijadas en validación cronológica; conservar prueba final intacta |
 
-E03/E04 sobre el cliente permanecen bloqueados por T004/T005/T007. Cualquier simulación contextual futura se identificará como sintética y se analizará por separado.
+E03/E04 sobre el cliente permanecen bloqueados por T004/T005/T007. Los controles contextuales de laboratorio se describen por separado en [E03](experiments/E03.md) y [E04](experiments/E04.md); sus resultados exclusivamente sintéticos no prueban H03/H04 sobre el cliente.
 
 ## Piloto, exploración y confirmación
 
