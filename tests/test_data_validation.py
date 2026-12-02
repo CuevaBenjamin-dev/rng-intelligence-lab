@@ -83,6 +83,60 @@ class DataValidationTests(unittest.TestCase):
                                                       result_at_utc="2025-12-31T21:59:00Z")]).invalid_count, 1)
         self.assertEqual(validate_events([first, event(session_id="s2")]).valid_count, 2)
 
+    def test_timestamp_boundaries_and_continued_processing(self):
+        candidates = [
+            event(event_id="overflow", sequence_number=1, result_at_utc="0001-01-01T00:00:00+01:00"),
+            event(event_id="offset-minute", sequence_number=2, result_at_utc="2026-01-01T00:00:10+00:60"),
+            event(event_id="offset-hour", sequence_number=3, result_at_utc="2026-01-01T00:00:10+01:99"),
+            event(event_id="precision", sequence_number=4, result_at_utc="2026-01-01T00:00:10.1234567Z"),
+            event(event_id="valid", sequence_number=5),
+        ]
+        before = copy.deepcopy(candidates)
+        report = validate_events(candidates)
+        self.assertEqual(report.invalid_indices, (0, 1, 2, 3))
+        self.assertEqual(report.valid_count, 1)
+        self.assertTrue(all(issue.code == "INVALID_TIMESTAMP" for issue in report.issues))
+        self.assertEqual(candidates, before)
+
+    def test_duplicate_sequence_quarantines_all_positions(self):
+        first = event(event_id="first", sequence_number=1)
+        second = event(event_id="second", sequence_number=1)
+        later = event(event_id="later", sequence_number=2)
+        report = validate_events([first, second, later])
+        self.assertEqual(report.invalid_indices, (0, 1))
+        self.assertEqual([issue.code for issue in report.issues],
+                         ["DUPLICATE_POSITION", "DUPLICATE_POSITION"])
+        self.assertEqual(report.valid_events[0]["event_id"], "later")
+        self.assertEqual(validate_events([first, event(event_id="other", session_id="s2")]).valid_count, 2)
+
+    def test_previous_result_eligibility_is_separate(self):
+        first = event(event_id="first", sequence_number=1, result=17,
+                      result_at_utc="2026-01-01T00:00:10Z")
+        context = {"observed_at_utc": "2026-01-01T00:00:20Z",
+                   "available_at_utc": "2026-01-01T00:00:21Z",
+                   "result_at_utc": "2026-01-01T00:00:30Z"}
+        verified = event(event_id="verified", sequence_number=2, previous_result=17, **context)
+        conflict = event(event_id="conflict", sequence_number=3, previous_result=9,
+                         observed_at_utc="2026-01-01T00:00:40Z",
+                         available_at_utc="2026-01-01T00:00:41Z",
+                         result_at_utc="2026-01-01T00:00:50Z")
+        report = validate_events([first, verified, conflict])
+        self.assertEqual(report.valid_count, 3)
+        self.assertEqual([finding.code for finding in report.eligibility],
+                         ["PREVIOUS_RESULT_VERIFIED", "PREVIOUS_RESULT_CONFLICT"])
+        gap = event(event_id="gap", sequence_number=5, previous_result=17, **context)
+        self.assertEqual(validate_events([first, gap]).eligibility[0].code,
+                         "PREVIOUS_RESULT_UNVERIFIED")
+        self.assertEqual(validate_events([first, event(event_id="other-session", session_id="s2",
+                                                       previous_result=17, **context)]).eligibility[0].code,
+                         "PREVIOUS_RESULT_UNVERIFIED")
+        late = event(event_id="late", sequence_number=2, previous_result=17,
+                     observed_at_utc="2026-01-01T00:00:10Z",
+                     available_at_utc="2026-01-01T00:00:11Z",
+                     result_at_utc="2026-01-01T00:00:30Z")
+        self.assertEqual(validate_events([first, late]).eligibility[0].code,
+                         "PREVIOUS_RESULT_NOT_AVAILABLE")
+
 
 if __name__ == "__main__":
     unittest.main()

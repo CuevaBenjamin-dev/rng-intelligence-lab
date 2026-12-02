@@ -10,7 +10,10 @@ from typing import Any
 
 from src.data_contract import ALL_FIELDS, CONTEXT_FIELDS, OPTIONAL_FIELDS, REQUIRED_FIELDS, SOURCE
 
-_ISO_DATE_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
+_ISO_DATE_TIME = re.compile(
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+)
 
 
 @dataclass(frozen=True)
@@ -22,11 +25,21 @@ class ValidationIssue:
 
 
 @dataclass(frozen=True)
+class EligibilityFinding:
+    index: int
+    field: str
+    eligible: bool
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
 class ValidationReport:
     processed: int
     valid_events: tuple[dict[str, Any], ...]
     invalid_indices: tuple[int, ...]
     issues: tuple[ValidationIssue, ...]
+    eligibility: tuple[EligibilityFinding, ...]
 
     @property
     def valid_count(self) -> int:
@@ -50,7 +63,7 @@ def _utc(value: Any) -> datetime | None:
         if parsed.utcoffset() is None:
             return None
         return parsed.astimezone(timezone.utc)
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
@@ -142,7 +155,8 @@ def validate_events(events: Sequence[Any]) -> ValidationReport:
     normalized_events: list[dict[str, Any] | None] = []
     event_issues: list[list[ValidationIssue]] = []
     groups: dict[tuple[str, str, str], list[int]] = {}
-    last: dict[tuple[str, str], tuple[int, datetime]] = {}
+    positions: dict[tuple[str, str, int], list[int]] = {}
+    last: dict[tuple[str, str], tuple[int, datetime, int]] = {}
     for index, event in enumerate(events):
         normalized, current = _validate_one(event, index)
         normalized_events.append(normalized)
@@ -152,6 +166,9 @@ def validate_events(events: Sequence[Any]) -> ValidationReport:
             if (type(session) is str and session.strip()
                     and type(event_id) is str and event_id.strip()):
                 groups.setdefault((source, session, event_id), []).append(index)
+            sequence = event.get("sequence_number")
+            if type(session) is str and session.strip() and _integer(sequence, 0):
+                positions.setdefault((source, session, sequence), []).append(index)
 
     for indices in groups.values():
         if len(indices) == 1:
@@ -172,9 +189,18 @@ def validate_events(events: Sequence[Any]) -> ValidationReport:
             elif content_conflict:
                 current.append(ValidationIssue(index, "$", "DUPLICATE_CONFLICT", "Contenido divergente para el identificador"))
 
+    for indices in positions.values():
+        if len(indices) > 1:
+            for index in indices:
+                event_issues[index].append(ValidationIssue(
+                    index, "sequence_number", "DUPLICATE_POSITION",
+                    "Posición ambigua en la sesión"
+                ))
+
     valid: list[dict[str, Any]] = []
     invalid: list[int] = []
     issues: list[ValidationIssue] = []
+    eligibility: list[EligibilityFinding] = []
     for index, normalized in enumerate(normalized_events):
         current = event_issues[index]
         if normalized is not None:
@@ -182,16 +208,28 @@ def validate_events(events: Sequence[Any]) -> ValidationReport:
             sequence = normalized["sequence_number"]
             revealed = _utc(normalized["result_at_utc"])
             if not current and group in last:
-                prior_sequence, prior_time = last[group]
+                prior_sequence, prior_time, _ = last[group]
                 if sequence <= prior_sequence:
                     current.append(ValidationIssue(index, "sequence_number", "SEQUENCE_ORDER", "Orden no creciente en la sesión"))
                 if revealed < prior_time:
                     current.append(ValidationIssue(index, "result_at_utc", "TIME_ORDER", "Revelación retrocede en la sesión"))
             if not current:
-                last[group] = (sequence, revealed)
+                previous_result = normalized["previous_result"]
+                if previous_result is not None:
+                    prior = last.get(group)
+                    if prior is None or prior[0] != sequence - 1:
+                        code, message = "PREVIOUS_RESULT_UNVERIFIED", "No hay predecesor contiguo válido en el lote"
+                    elif previous_result != prior[2]:
+                        code, message = "PREVIOUS_RESULT_CONFLICT", "Contradice la etiqueta del predecesor"
+                    elif normalized["observed_at_utc"] is None or prior[1] >= _utc(normalized["observed_at_utc"]):
+                        code, message = "PREVIOUS_RESULT_NOT_AVAILABLE", "El predecesor no estaba revelado al capturar el contexto"
+                    else:
+                        code, message = "PREVIOUS_RESULT_VERIFIED", "Predecesor contiguo revelado antes de la captura"
+                    eligibility.append(EligibilityFinding(index, "previous_result", code == "PREVIOUS_RESULT_VERIFIED", code, message))
+                last[group] = (sequence, revealed, normalized["result"])
         if current:
             invalid.append(index)
             issues.extend(current)
         elif normalized is not None:
             valid.append(normalized)
-    return ValidationReport(len(events), tuple(valid), tuple(invalid), tuple(issues))
+    return ValidationReport(len(events), tuple(valid), tuple(invalid), tuple(issues), tuple(eligibility))
