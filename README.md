@@ -4,13 +4,14 @@ Laboratorio de auditoría estadística y evaluación de predictibilidad de gener
 
 ## Inicio local (Windows / PowerShell)
 
-Entorno verificado: Python 3.14.2. Los controles E00, E01 y E02 usan únicamente la biblioteca estándar.
+Entorno verificado: Python 3.14.2. Los controles E00, E01 y E02 y el motor de validación sintético usan únicamente la biblioteca estándar.
 
 ```powershell
 python --version
 python -m src.baseline
 python -m src.experiment_e01
 python -m src.experiment_e02
+python -m src.experiment_data_validation
 python -m unittest discover -s tests -v
 ```
 
@@ -52,22 +53,33 @@ Resultado observado en Python 3.14.2 el 2026-11-26:
 
 Los intervalos cuantifican la incertidumbre de las tasas de rechazo para estas corridas seudoaleatorias. El 3 % del control es una tasa observada, no una calibración exacta del nivel nominal. La frecuencia agregada de la categoría 1 es descriptiva; la uniformidad marginal del control positivo se deduce de su mecanismo estacionario, no de una prueba sobre esos conteos. Estos resultados no se extrapolan al cliente.
 
+## Motor de validación de eventos sintéticos
+
+Ejecuta `python -m src.experiment_data_validation` desde la raíz para validar un lote inventado conforme al [contrato preliminar](docs/DATA_CONTRACT.md). La demostración procesa cinco filas: dos válidas y tres inválidas; reporta incidencias por índice, campo y código. `src.data_validation.validate_events` acepta solo eventos con `source="synthetic"`, comprueba campos, tipos, rango 1..36, fechas ISO 8601 con zona, disponibilidad previa a revelación, orden por sesión y duplicados. Admite segundos obligatorios y 1–6 cifras fraccionarias opcionales, con `Z` u offset `±HH:MM` válido; rechaza conversiones UTC fuera de rango. Devuelve copias con fechas UTC y campos opcionales faltantes como `None`; no altera las entradas. Si un identificador o una posición de secuencia se repite en una sesión, todas sus filas se rechazan.
+
+La validez de `valid_events` es estructural. `report.eligibility` informa por separado si cada `previous_result` no nulo concuerda con un predecesor válido, contiguo y revelado antes de la captura. Un conflicto o historial insuficiente deja ese campo fuera de una futura evaluación predictiva; los huecos y filas descartadas no se completan por inferencia.
+
+El perfil usa un par de tiempos compartidos para los campos contextuales no nulos. No acredita la procedencia declarada, ni la semántica de conteos o la completitud de eventos previos. El contrato real sigue pendiente de aprobación; este motor no habilita datos del cliente ni el análisis confirmatorio.
+
 ## Archivos centrales
 
 - `PROJECT_MEMORY.md`: memoria técnica, hipótesis, alcance, decisiones, evidencias y roadmap.
 - `AGENTS.md`: instrucciones para agentes de desarrollo como Codex.
-- `docs/AUDIT_SCOPE.md`: alcance y puertas de autorización propuestos (T004).
-- `docs/DATA_CONTRACT.md`: esquema y reglas preliminares de eventos, solo ejemplos sintéticos.
-- `docs/SCIENTIFIC_PROTOCOL.md`: hipótesis, comparaciones y evaluación cronológica propuestas (T005).
+- [Alcance de auditoría](docs/AUDIT_SCOPE.md): puertas de autorización propuestas (T004).
+- [Contrato de datos](docs/DATA_CONTRACT.md): esquema y reglas preliminares, solo ejemplos sintéticos.
+- [Protocolo científico](docs/SCIENTIFIC_PROTOCOL.md): hipótesis y evaluación cronológica propuestas (T005).
 - `src/baseline.py`: primer control sintético E00.
 - `src/statistical_audit.py`: generadores, frecuencias y prueba chi-cuadrado E01.
 - `src/experiment_e01.py`: corridas y reporte sintético E01.
 - `src/temporal_audit.py` y `src/experiment_e02.py`: prueba y calibración temporal E02.
-- `tests/`: pruebas automatizadas de E00, E01 y E02.
+- `src/data_contract.py`, `src/data_validation.py` y `src/experiment_data_validation.py`: perfil, validador y demostración sintética.
+- `tests/`: pruebas automatizadas de E00, E01, E02 y validación de datos.
 
 ## Flujo de trabajo
 
-Leer memoria → seleccionar tarea → implementar → probar → actualizar memoria → revisar diff → commit.
+Cada tarea de implementación debe identificar la rama de revisión, leer la memoria persistente, implementar el alcance, ejecutar pruebas, revisar el diff y los archivos nuevos, y actualizar `PROJECT_MEMORY.md`. Si las comprobaciones pasan, se agregan únicamente los archivos de la tarea, se verifica el diff staged, se hace commit descriptivo y push a la rama indicada. El informe final incluye SHA, enlace directo al commit y estado de Git. Si falla una comprobación, se informa el bloqueo sin publicar cambios defectuosos.
+
+No se hace push directo a `main`, force-push ni merge automático. La integración mediante Pull Request queda sujeta a aprobación humana.
 
 El repositorio actual en GitHub es público por decisión expresa del responsable técnico. Solo se publica el laboratorio sintético: no subir datos reales del cliente, secretos ni resultados sensibles sin autorización específica. Antes de trabajar sobre un sistema real, confirmar alcance y permiso escrito.
 

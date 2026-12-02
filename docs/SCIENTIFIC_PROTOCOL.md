@@ -17,6 +17,10 @@ Cada contraste requiere especificar antes de observar datos reales población, p
 
 E03/E04 sobre el cliente permanecen bloqueados por T004/T005/T007. Cualquier simulación contextual futura se identificará como sintética y se analizará por separado.
 
+## Piloto, exploración y confirmación
+
+Una muestra piloto mínima exige permiso específico de calidad según [AUDIT_SCOPE.md](AUDIT_SCOPE.md). Sirve para comprobar contrato, relojes, disponibilidad y faltantes, no para reclamar evidencia confirmatoria. La exploración puede generar hipótesis en datos autorizados para ese fin, pero sus resultados se rotulan como exploratorios. Antes de evaluar una muestra confirmatoria independiente deben aprobarse alcance, hipótesis, métrica primaria, tamaño, cortes temporales, exclusiones y multiplicidad. No reutilizar en la prueba final eventos vistos en piloto o exploración.
+
 ## Referencias y métricas
 
 - Referencia uniforme exacta para acierto top-1: `1/36` bajo uniformidad. Comparar también con un predictor de frecuencia histórica entrenado solo con eventos anteriores. Si hay restricciones del producto, definir otra referencia antes de la prueba.
@@ -26,7 +30,7 @@ E03/E04 sobre el cliente permanecen bloqueados por T004/T005/T007. Cualquier sim
 
 ## Diseño temporal y prevención de fuga
 
-Ordenar por `result_at_utc` y conservar la evidencia de cuándo estuvo disponible cada predictor. Fijar un corte cronológico de entrenamiento, otro posterior de validación y un periodo final de prueba, con límites, exclusiones y posibles ventanas de separación definidos antes de ver resultados. Ajustar transformaciones, imputación, selección de variables, ventanas e hiperparámetros **solo** en entrenamiento/validación. Congelar el procedimiento antes de la prueba final; evaluarla una vez para la pregunta primaria. Los controles E00–E02 no sustituyen este diseño sobre datos autorizados.
+Ordenar por sesión y `sequence_number`, comprobando los tiempos de revelación y empates; no inferir continuidad entre sesiones. Conservar evidencia de captura y disponibilidad efectiva para la perspectiva elegida. Fijar un corte cronológico de entrenamiento, otro posterior de validación y un periodo final de prueba, con límites, exclusiones y posibles ventanas de separación definidos antes de ver resultados. Ajustar transformaciones, imputación, selección de variables, ventanas e hiperparámetros **solo** en entrenamiento/validación. Congelar el procedimiento antes de la prueba final; evaluarla una vez para la pregunta primaria. Los controles E00–E02 no sustituyen este diseño sobre datos autorizados.
 
 La fila de un evento no puede usar su propio `result`, métricas calculadas con eventos posteriores, conteos cerrados después del sorteo, marcas de versión conocidas únicamente después o etiquetas derivadas de toda la serie. `previous_result` exige evidencia de revelación previa y debe reconstruirse cronológicamente. Distinguir información externa visible de información interna administradora. Si hay latencia o relojes inciertos, excluir variables temporalmente ambiguas hasta resolverlo. Registrar auditoría de columnas y tiempos para cada ejecución.
 

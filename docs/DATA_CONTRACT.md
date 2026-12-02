@@ -4,15 +4,18 @@
 
 ## Grano y disponibilidad temporal
 
-Una fila representa un evento de resultado. La etiqueta `result` se conoce **a partir de** `result_at_utc`. Los campos de contexto solo pueden utilizarse como predictores si su valor y su marca de captura estaban disponibles antes de la revelación, según la perspectiva definida en el alcance. La exportación debe preservar orden, zona UTC, procedencia y versión; el identificador no debe contener información personal.
+Una fila representa un evento dentro de una sesión. `observed_at_utc` es la captura del contexto; `available_at_utc` es su disponibilidad efectiva para la perspectiva autorizada; `result_at_utc` es la revelación. La etiqueta `result` se conoce a partir de esta última. Una marca compartida solo sirve si todos los campos previos no nulos comparten captura y disponibilidad verificables; de otro modo se requieren tiempos por campo en una revisión del contrato o se excluyen los ambiguos. La exportación preserva orden, UTC, procedencia y versión.
 
 | Campo | Tipo propuesto | Obligación | Disponibilidad y regla |
 |---|---|---|---|
-| `event_id` | cadena no vacía | Base obligatoria | Único dentro de la fuente; identificador opaco sin datos personales |
-| `result_at_utc` | fecha y hora ISO 8601 UTC | Base obligatoria | Momento de revelación; precisión y reloj por confirmar |
+| `event_id` | cadena no vacía | Base obligatoria | Único por (`source`, `session_id`); opaco y sin datos personales |
+| `session_id` | cadena no vacía | Base obligatoria en perfil sintético | Delimita una corrida; no inferir continuidad entre sesiones |
+| `sequence_number` | entero ≥0 | Base obligatoria en perfil sintético | Orden inequívoco por sesión; no exigir ausencia de huecos |
+| `result_at_utc` | fecha y hora ISO 8601 con zona | Base obligatoria | Momento de revelación; normalizar a UTC; precisión y reloj por confirmar |
 | `result` | entero 1..36 | Base obligatoria para fila etiquetada | Solo posterior; nunca predictor del mismo evento |
 | `source` | `synthetic`, `authorized_export` o `authorized_test` | Base obligatoria | Procedencia declarada y comprobable; este repositorio solo contiene `synthetic` |
 | `observed_at_utc` | fecha y hora ISO 8601 UTC o `null` | Condicional | Obligatoria cuando se usan campos previos; debe preceder a `result_at_utc` |
+| `available_at_utc` | fecha y hora ISO 8601 con zona o `null` | Condicional | Disponibilidad efectiva compartida; `observed_at_utc ≤ available_at_utc < result_at_utc` |
 | `viewer_count` | entero ≥0 o `null` | Opcional | Conteo previo solo si autorizado y con tiempo comprobado |
 | `participant_count` | entero ≥0 o `null` | Opcional | Conteo agregado previo, semántica por confirmar |
 | `selections_1_to_36` | arreglo de 36 enteros ≥0 o `null` | Opcional | Conteos agregados previos, orden índice 0→1, 35→36; cierre por confirmar |
@@ -26,18 +29,24 @@ Una fila representa un evento de resultado. La etiqueta `result` se conoce **a p
 ## Validación y faltantes
 
 - Validar tipos estrictos: booleanos no son enteros; rechazar `NaN`, infinitos, negativos y valores fuera de 1..36. `selections_1_to_36` debe tener exactamente 36 posiciones cuando no sea `null`.
-- Normalizar fechas a UTC conservando el valor original y metadatos de reloj en almacenamiento autorizado. Rechazar marcas sin zona y registrar precisión, desfase e incertidumbre temporal. Exigir `observed_at_utc < result_at_utc` para variables previas; si no puede probarse, excluir esos campos de predicción.
-- Exigir unicidad de `event_id` en el ámbito definido; detectar eventos duplicados por contenido y conflictos de etiqueta. Poner en cuarentena discrepancias, sin elegir arbitrariamente una versión. Verificar orden y huecos esperables solo después de conocer la frecuencia del sistema.
+- El perfil sintético acepta segundos obligatorios y fracción decimal opcional de 1 a 6 cifras, seguidos de `Z` o desfase `±HH:MM` con horas 00–23 y minutos 00–59. Rechaza marcas sin zona, offsets inválidos, más de seis cifras y conversiones UTC fuera de rango; no trunca fracciones ni normaliza offsets inválidos. Normaliza a UTC en una copia sin mutar la entrada. Conserva la precisión numérica admitida, aunque la representación textual pueda omitir ceros finales; el original permanece en la entrada. Precisión e incertidumbre del reloj real: por confirmar.
+- Para contexto no nulo exigir `observed_at_utc ≤ available_at_utc < result_at_utc`; la captura sola no prueba disponibilidad.
+- Poner en cuarentena **todas** las filas con el mismo `event_id` dentro de (`source`, `session_id`), incluso si el contenido coincide. Registrar además conflicto de etiqueta si cambia `result` o divergencia de contenido. No escoger una versión silenciosamente.
+- Poner en cuarentena todas las filas que compartan `sequence_number` dentro de (`source`, `session_id`), incluso con ID distintos. Entre las filas restantes exigir secuencia estrictamente creciente **en el orden entregado** y `result_at_utc` no decreciente. Admitir revelaciones simultáneas con secuencias distintas. Un retroceso se invalida; las filas descartadas no avanzan la referencia de orden. Los huecos no son errores estructurales, pero impiden verificar `previous_result` a través de ellos. No reordenar ni inferir continuidad entre sesiones.
 - `null` significa desconocido o no disponible, nunca cero. Mantener indicadores de faltante y tasas por campo, periodo, fuente y versión. No imputar con información futura ni descartar filas según el resultado. Definir antes de analizar qué campos y filas se excluyen.
 - No imponer `sum(selections_1_to_36) == participant_count` hasta confirmar si cada participante puede realizar exactamente una selección, varias o ninguna. Documentar y validar la relación que el cliente confirme.
-- Un valor preevento solo entra en evaluación si la evidencia de captura demuestra que estaba disponible para la perspectiva elegida antes de `result_at_utc`; de otro modo queda como dato de auditoría posterior.
+- Un valor preevento solo entra en evaluación si la evidencia demuestra disponibilidad efectiva antes de `result_at_utc` para la perspectiva elegida. Este perfil sintético admite un par compartido de marcas para todos los campos previos no nulos; tiempos heterogéneos requieren revisión explícita del esquema.
+- `valid_events` expresa solo validez estructural. `eligibility` marca cada `previous_result` no nulo como verificado, contradictorio, todavía no disponible o no verificable. Solo se verifica con un predecesor válido de secuencia exactamente anterior en el mismo lote y sesión, etiqueta coincidente y revelación anterior a la captura. Los otros estados excluyen ese campo de una futura evaluación predictiva, sin invalidar estructuralmente la fila. Un lote parcial no certifica completitud.
 
 ## Ejemplos exclusivamente sintéticos
 
 ```json
 {
   "event_id": "synthetic-0001",
+  "session_id": "synthetic-session-a",
+  "sequence_number": 1,
   "observed_at_utc": null,
+  "available_at_utc": null,
   "result_at_utc": "2026-01-01T00:00:10Z",
   "result": 17,
   "source": "synthetic",
@@ -54,7 +63,10 @@ Una fila representa un evento de resultado. La etiqueta `result` se conoce **a p
 ```json
 {
   "event_id": "synthetic-0002",
+  "session_id": "synthetic-session-a",
+  "sequence_number": 2,
   "observed_at_utc": "2026-01-01T00:00:20Z",
+  "available_at_utc": "2026-01-01T00:00:21Z",
   "result_at_utc": "2026-01-01T00:00:30Z",
   "result": 4,
   "source": "synthetic",
@@ -69,3 +81,5 @@ Una fila representa un evento de resultado. La etiqueta `result` se conoce **a p
 ```
 
 Los valores son inventados para ilustrar el formato, no observaciones. En el segundo ejemplo, `previous_result` solo sería elegible si el evento 0001 se reveló antes de las 00:00:20Z. La validez real de marcas y disponibilidad debe confirmarse con el cliente.
+
+El validador local de `src.data_validation` implementa este **perfil sintético preliminar**. Verifica forma, tipos, marcas compartidas, duplicados y orden dentro de cada lote; devuelve copias normalizadas, incidencias estructurales y elegibilidad separada de `previous_result`. No demuestra la procedencia declarada por `source`, no comprueba semántica de conteos ni certifica completitud del historial. Esas verificaciones exigen alcance y fuentes aprobados.
