@@ -56,6 +56,9 @@ Los intervalos cuantifican la incertidumbre de las tasas de rechazo para estas c
 
 - `PROJECT_MEMORY.md`: memoria técnica, hipótesis, alcance, decisiones, evidencias y roadmap.
 - `AGENTS.md`: instrucciones para agentes de desarrollo como Codex.
+- `docs/AUDIT_SCOPE.md`: alcance y puertas de autorización propuestos (T004).
+- `docs/DATA_CONTRACT.md`: esquema y reglas preliminares de eventos, solo ejemplos sintéticos.
+- `docs/SCIENTIFIC_PROTOCOL.md`: hipótesis, comparaciones y evaluación cronológica propuestas (T005).
 - `src/baseline.py`: primer control sintético E00.
 - `src/statistical_audit.py`: generadores, frecuencias y prueba chi-cuadrado E01.
 - `src/experiment_e01.py`: corridas y reporte sintético E01.
@@ -67,3 +70,5 @@ Los intervalos cuantifican la incertidumbre de las tasas de rechazo para estas c
 Leer memoria → seleccionar tarea → implementar → probar → actualizar memoria → revisar diff → commit.
 
 El repositorio actual en GitHub es público por decisión expresa del responsable técnico. Solo se publica el laboratorio sintético: no subir datos reales del cliente, secretos ni resultados sensibles sin autorización específica. Antes de trabajar sobre un sistema real, confirmar alcance y permiso escrito.
+
+Los tres documentos de `docs/` son borradores para revisión. Su existencia no autoriza acceso al cliente ni fija el tamaño de muestra de una auditoría real.

@@ -1,17 +1,17 @@
 # RNG Intelligence Lab — Memoria persistente del proyecto
 
-- Versión de memoria: 0.5.2 (revisión estática y reproducción independiente de E02; propuesta pendiente de sincronización en Git)
+- Versión de memoria: 0.6.0 (preparación documental T004/T005; pendiente de revisión y commit)
 - Fecha de inicialización: 2026-11-25 (Perú)
-- Estado: Sprint 00 validado; E01 publicado y revisado; E02 publicado en review/e02, con revisión estática favorable y resultados reproducidos independientemente; integración en main pendiente; sin datos reales
+- Estado: E00–E02 integrados en main; borradores de alcance, contrato y protocolo preparados; T004/T005 pendientes de aprobación; sin datos reales
 - Responsable de decisiones: responsable técnico del proyecto
-- Repositorio confirmado por el usuario: `https://github.com/CuevaBenjamin-dev/rng-intelligence-lab` (rama `main`, commit inicial `a0b32a9`; visibilidad pública ratificada por el responsable en S003; E01 `1fb9477`; último commit revisado en main `ec0d381`; rama de revisión `review/e02`, commit `ffca9ddb7e7d2a44d0781994f1f73a9c94237751`)
+- Repositorio confirmado por el usuario: `https://github.com/CuevaBenjamin-dev/rng-intelligence-lab` (rama `main`, commit inicial `a0b32a9`; visibilidad pública ratificada por el responsable en S003; E01 `1fb9477`; merge de PR #1 en main `982c07960fc983b499da99df58452a3c8b9d441b`; rama de revisión `review/e02`, implementación `ffca9ddb7e7d2a44d0781994f1f73a9c94237751`, memoria `2d37e23b103223c74e6ade104c6a4fe1d7f71ea2`)
 - Fuente de verdad: versión confirmada de este archivo en Git, junto con el código, pruebas y evidencias referenciadas.
 
 ## 1. Resumen para retomar el proyecto
 
 Se investiga si un sistema de un cliente que genera enteros entre 1 y 36 puede presentar sesgos o dependencias observables que permitan anticipar sus resultados por encima de referencias estadísticas. El cliente desea evaluar la predictibilidad para reforzar el sistema. El trabajo se plantea como auditoría de seguridad e imparcialidad autorizada, no como herramienta de apuestas ni de intervención sobre usuarios reales.
 
-El responsable técnico ha indicado que podría haber reglas adaptativas vinculadas a la cantidad de espectadores y a los números que los participantes indican antes del resultado. No se ha demostrado que estas variables influyan realmente ni que exista un mecanismo adaptativo. No se han proporcionado datos históricos, código, URL, acceso al sistema, especificación del RNG ni autorización escrita con alcance verificable. No hay resultados experimentales reales. El control estadístico sintético E00 ya fue reproducido en el entorno local. E01 ya está implementado y publicado; su resultado sintético fue reproducido independientemente. E02 ya evalúa localmente dependencia temporal sintética con marginal uniforme. E02 fue revisado estáticamente y sus resultados sintéticos reproducidos independientemente. El siguiente hito es sincronizar la memoria 0.5.2 en review/e02, verificar la versión remota, integrar la rama en main tras revisión humana y formalizar T004/T005 antes de usar datos reales. El objetivo final permanece: evaluar con evidencia si el sistema del cliente es predecible, determinar condiciones y límites, recomendar refuerzos y revalidar; no se presume vulnerabilidad.
+El responsable técnico ha indicado que podría haber reglas adaptativas vinculadas a la cantidad de espectadores y a los números que los participantes indican antes del resultado. No se ha demostrado que estas variables influyan realmente ni que exista un mecanismo adaptativo. No se han proporcionado datos históricos, código, URL, acceso al sistema, especificación del RNG ni autorización escrita con alcance verificable. No hay resultados experimentales reales. El control estadístico sintético E00 ya fue reproducido en el entorno local. E01 ya está implementado y publicado; su resultado sintético fue reproducido independientemente. E02 ya evalúa localmente dependencia temporal sintética con marginal uniforme. E02 fue revisado estáticamente y sus resultados sintéticos reproducidos independientemente. La memoria 0.5.2 y E02 ya están integrados en main; I002 queda cerrada por coincidencia del archivo adjunto y remoto y conservación del historial. Se prepararon borradores de alcance, contrato de datos y protocolo científico; T004/T005 siguen pendientes de confirmación y aprobación antes de utilizar datos reales. El objetivo final permanece: evaluar con evidencia si el sistema del cliente es predecible, determinar condiciones y límites, recomendar refuerzos y revalidar; no se presume vulnerabilidad.
 
 ## 2. Hechos, afirmaciones e incertidumbres
 
@@ -75,6 +75,8 @@ El repositorio es público por decisión del responsable (D006). Solo publicar c
 | E06 | ¿Se replica un hallazgo fuera de muestra? | Evaluación independiente |
 | E07 | ¿La mitigación reduce el hallazgo? | Comparación antes/después autorizada |
 
+La preparación de T004/T005 se desarrolla en `docs/AUDIT_SCOPE.md`, `docs/DATA_CONTRACT.md` y `docs/SCIENTIFIC_PROTOCOL.md`. Son borradores sin aprobación del cliente.
+
 ## 6. Contrato preliminar de datos (no implementado)
 
 | Campo | Tipo | Disponibilidad / observaciones |
@@ -93,6 +95,8 @@ El repositorio es público por decisión del responsable (D006). Solo publicar c
 | experiment_id | string nullable | Referencia de corrida |
 
 Los campos nulos son desconocidos, no cero. Determinar latencia, reloj, frecuencia de eventos, momento de cierre de selecciones, disponibilidad de variables y mecanismo de exportación antes de fijar el esquema definitivo. Una variable visible solo a un administrador no debe presentarse como accesible a un usuario externo.
+
+`docs/DATA_CONTRACT.md` amplía esta tabla como propuesta; no reemplaza la validación con una fuente autorizada.
 
 ## 7. Arquitectura y tecnologías
 
@@ -119,9 +123,9 @@ No adoptar todas las tecnologías a la vez. No desplegar, conectar al cliente ni
 | T001 | Inicializar memoria, instrucciones y README | Completada (commit inicial) | Revisión humana y commit inicial |
 | T002 | Crear repositorio y entorno local | Completada según evidencia S002/S003 | Repo local y remoto sincronizados; visibilidad pública ratificada |
 | T003 | Ejecutar control sintético E00 | Completada (reproducido en Windows) | Script reproducible y pruebas pasan en entorno local |
-| T004 | Confirmar alcance y requisitos del cliente | Pendiente | Autorización, reglas, fuentes, entorno y disponibilidad documentados |
-| T005 | Formalizar protocolo y tamaño muestral | Pendiente | Métricas, hipótesis y partición definidos antes de probar |
-| T006 | Implementar controles sintéticos E01/E02 | E01 publicado y revisado; E02 publicado en review/e02, revisión estática favorable y reproducción independiente coincidente; integración en main pendiente | Señales conocidas detectadas y control uniforme interpretado correctamente |
+| T004 | Confirmar alcance y requisitos del cliente | Borradores de alcance y contrato preparados; confirmación y autorización pendientes | Autorización, reglas, fuentes, entorno y disponibilidad documentados |
+| T005 | Formalizar protocolo y tamaño muestral | Protocolo preliminar preparado; aprobación y cálculo muestral pendientes | Métricas, hipótesis y partición definidos antes de probar |
+| T006 | Implementar controles sintéticos E01/E02 | Completada en alcance sintético: E01/E02 publicados en main, revisión estática favorable y reproducción independiente coincidente; 21 pruebas locales reportadas | Señales conocidas detectadas y control uniforme interpretado correctamente |
 | T007 | Diseñar captura y validar dataset aprobado | Bloqueado por T004 | Esquema, calidad, procedencia y tiempos comprobados |
 | T008 | Ejecutar auditoría estadística | Bloqueado por T005/T007 | Informe reproducible con incertidumbre |
 | T009 | Comparar modelos, si se justifica | Bloqueado por T008 | Evaluación fuera de muestra y comparación con referencias |
@@ -141,6 +145,7 @@ No adoptar todas las tecnologías a la vez. No desplegar, conectar al cliente ni
 | D007 / 2026-11-25 | E01 con biblioteca estándar, P(1)=0.08, 100×3600 por escenario, Pearson a α=0.05 | Control sintético reproducible | Implementado y publicado; corresponde a D006 en la memoria remota anterior a la reconciliación |
 | D008 / 2026-11-25 | Publicación de E01 sintético en main | Decisión de mantener el repositorio público; solo simulación | Publicado; corresponde a D007 en la memoria remota anterior a la reconciliación |
 | D009 / 2026-11-26 | E02: contar repeticiones adyacentes y calibrar con 199 permutaciones condicionales por corrida; 100 corridas de 3600 por escenario, α=0.05, cadena con repetición adicional 0.02 | Aislar orden temporal de frecuencias marginales sin dependencias externas | Implementado y verificado localmente; validez condicionada a intercambiabilidad bajo H0 |
+| D010 / 2026-12-02 | Separar alcance, contrato de eventos y protocolo científico en tres borradores enlazados | Hacer revisables autorización, disponibilidad temporal y decisiones metodológicas antes de datos reales | Propuesta documental; no autoriza acceso ni fija muestra |
 
 Para cambios importantes registrar contexto, alternativas, decisión, consecuencias, evidencia y estado (propuesta/aprobada/reemplazada).
 
@@ -252,6 +257,23 @@ Cuando la memoria crezca, trasladar detalles extensos a archivos `docs/experimen
 - Continuidad: el archivo remoto en `review/e02` es v0.5.0, con S001–S005 y D001–D009; su blob Git `618da8672d1271ca1551328b8e0c063278acd6b8` coincide con la memoria v0.5.0 aportada previamente. El adjunto actual v0.5.1 tiene blob normalizado `049be49600323584c30a1647ecbf965de3c7671e`, conserva S006 y no coincide con el remoto. I002: historial S001–S005 recuperado en rama de revisión, pero falta confirmar S006/S007 y la integración en main. No se presume la causa de la discrepancia.
 - Se prepara esta memoria v0.5.2 partiendo del adjunto v0.5.1, conservando S001–S006 y D001–D009. Próximo paso: reemplazar el archivo canónico local, verificar versión, revisar diff, commit documental y push a review/e02; comprobar el contenido remoto y abrir/integrar pull request a main tras aprobación humana. No se hizo commit, push ni merge desde ChatGPT.
 - Tras integración, priorizar T004/T005: definir alcance autorizado, requisitos de imparcialidad, disponibilidad de datos y protocolo científico. E03/E04 sobre datos del cliente siguen bloqueados; se pueden diseñar controles genéricos sintéticos si se justifica. El objetivo final sigue siendo evaluar predictibilidad con evidencia y recomendar mitigaciones/revalidación, no afirmar una vulnerabilidad.
+
+### 2026-11-26 — S008: integración de E02 y cierre de continuidad documental
+
+- El responsable aportó la terminal de Git: verificó v0.5.2 en la raíz y en HEAD, creó `2d37e23` (`docs: record independent E02 validation`), publicó la rama, cambió a `main` y ejecutó `git pull --ff-only origin main`. La salida muestra fast-forward de `ec0d381` a `982c079` y árbol de trabajo limpio. El aviso LF/CRLF no bloqueó el flujo; `git diff --cached --check` no mostró errores.
+- GitHub confirmó el [merge del PR #1 en `982c07960fc983b499da99df58452a3c8b9d441b`](https://github.com/CuevaBenjamin-dev/rng-intelligence-lab/commit/982c07960fc983b499da99df58452a3c8b9d441b). La comparación `review/e02...main` indica un commit por delante, ninguno por detrás, ancestro común `2d37e23b103223c74e6ade104c6a4fe1d7f71ea2` y cero archivos diferentes. El repositorio sigue público y su rama por defecto es `main`.
+- El blob de la memoria v0.5.2 publicada en `main` es `bcc7e02456bc040b75f4f3f20fc6025e8ea01661`. La huella Git calculada sobre el adjunto del responsable coincide exactamente. Se verificaron S001–S007 y D001–D009 y se conservan las hipótesis y el objetivo. I002 queda cerrada; los estados antiguos de las sesiones se conservan como historia, no como pendientes vigentes.
+- T006 queda completada en el alcance de los controles sintéticos. E00, E01 y E02 están en `main`; las 21 pruebas aprobadas corresponden a la ejecución local anterior reportada por Codex. No se ejecutó una nueva suite tras el merge en esta sesión; la verificación de Git no sustituye las pruebas de ejecución.
+- Próximo paso propuesto: T004/T005, preparar borradores de alcance autorizado, requisitos de imparcialidad, protocolo científico y contrato preliminar de datos; identificar información faltante y criterios para habilitar T007. No dar por aprobada la autorización ni fijar el tamaño muestral del cliente sin información suficiente. Los controles contextuales pueden diseñarse exclusivamente en simulación genérica, sin datos ni interacción real. No hay evidencia de predictibilidad del cliente ni autorización documentada en esta memoria.
+- Se prepara v0.5.3 como actualización documental incremental. No se han realizado commits, pushes ni modificaciones del repositorio desde ChatGPT en esta sesión. La publicación de esta versión debe verificarse después de su integración local.
+
+### 2026-12-02 — S009: borradores de alcance, contrato y protocolo
+
+- Se leyó la memoria local 0.5.3 y se comprobó `main` en `982c079`; se conservó la modificación local previa de la memoria. Se revisaron README, AGENTS.md, código y pruebas de E00–E02. No se cambiaron los experimentos ni sus pruebas.
+- Se prepararon `docs/AUDIT_SCOPE.md`, `docs/DATA_CONTRACT.md` y `docs/SCIENTIFIC_PROTOCOL.md`, y se enlazaron desde README y esta memoria. D010 registra la separación documental. Son propuestas genéricas sin características verificadas del cliente, autorización ni tamaño muestral fijado.
+- Coherencia revisada: los tres documentos mantienen T004/T005 pendientes, T007 bloqueada, datos reales fuera del repositorio, campos contextuales condicionados a disponibilidad previa y separación cronológica de entrenamiento, validación y prueba. El ejemplo con `elapsed_seconds` permanece nulo hasta confirmar su semántica.
+- Validación local: `python -m unittest discover -s tests -v` aprobó 21/21 pruebas; `git diff --check` terminó con código 0 y un aviso LF/CRLF de `PROJECT_MEMORY.md`. Son comprobaciones del código existente y del diff seguido por Git; no validan un contrato contra datos reales.
+- Pendientes: revisión humana de los borradores, confirmación del alcance y permiso por el cliente (T004), semántica y disponibilidad de campos, preregistro y cálculo de tamaño muestral (T005), y luego validación de una exportación autorizada fuera del repositorio para T007. No se realizó commit ni push; la versión 0.6.0 permanece local.
 
 ## 13. Preguntas pendientes al cliente
 
