@@ -76,6 +76,12 @@ Lee primero los protocolos fijados de [E03](docs/experiments/E03.md) y [E04](doc
 
 E03 compara niveles inventados de `viewer_count`: control independiente, asociación artificial de marginal teórica uniforme y sesgo marginal sin asociación. E04 usa arreglos inventados `selections_1_to_36` con concentración baja o alta y controles independiente y asociado. El contexto y su disponibilidad se fijan antes de sortear `result`. `run_pipeline` conserva trazabilidad y excluye filas inválidas; el uso analítico de estos campos se justifica solo por los mecanismos sintéticos y los protocolos, sin habilitarlos como predictores generales. Estas pruebas evalúan métodos, no al cliente; no justifican inferencia causal ni predicción operativa.
 
+## Cambio marginal sintético E05
+
+El [protocolo E05](docs/experiments/E05.md) se publicó en un commit separado antes de las corridas principales. Ejecuta `python -m src.experiment_e05` desde la raíz. Compara dos ventanas cronológicas fijas de 1800 posiciones originales en 100 corridas por escenario: uniforme estacionario, sesgado estacionario, cambio abrupto, cambio gradual y dependencia estacionaria. Los cuatro escenarios iid usan Pearson 2×36 con 199 permutaciones de etiquetas de ventana, α=0.05 y un valor p Monte Carlo que incluye empates. El dependiente se informa solo descriptivamente: las permutaciones libres no respetarían su orden temporal.
+
+`prepare_windows` conserva índices y sesiones; excluye filas inválidas sin desplazar el corte. Una corrida principal con exclusiones se declara no conforme. El reporte incluye conteos de las 36 categorías por ventana, denominadores, Pearson, valor p cuando procede, V de Cramér, distancia de variación total, tasas de rechazo e intervalos Wilson. Con una sola categoría observada, V se informa como `null`. E05 examina cambio **marginal**; un sesgo estacionario, dependencia temporal y un cambio en relaciones condicionales son preguntas distintas. Las corridas extensas no forman parte de CI ni aportan evidencia del cliente.
+
 ## Archivos centrales
 
 - `PROJECT_MEMORY.md`: memoria técnica, hipótesis, alcance, decisiones, evidencias y roadmap.
@@ -84,6 +90,7 @@ E03 compara niveles inventados de `viewer_count`: control independiente, asociac
 - [Contrato de datos](docs/DATA_CONTRACT.md): esquema y reglas preliminares, solo ejemplos sintéticos.
 - [Protocolo científico](docs/SCIENTIFIC_PROTOCOL.md): hipótesis y evaluación cronológica propuestas (T005).
 - [Protocolos E03 y E04](docs/experiments/E03.md) y [E04](docs/experiments/E04.md): diseños contextuales sintéticos fijados antes de la evaluación.
+- [Protocolo E05](docs/experiments/E05.md): ventanas y mecanismos de cambio marginal sintéticos fijados antes de las corridas.
 - `src/baseline.py`: primer control sintético E00.
 - `src/statistical_audit.py`: generadores, frecuencias y prueba chi-cuadrado E01.
 - `src/experiment_e01.py`: corridas y reporte sintético E01.
@@ -91,6 +98,7 @@ E03 compara niveles inventados de `viewer_count`: control independiente, asociac
 - `src/data_contract.py`, `src/data_validation.py` y `src/experiment_data_validation.py`: perfil, validador y demostración sintética.
 - `src/synthetic_events.py`, `src/data_pipeline.py`, `src/data_quality.py` y `src/experiment_pipeline.py`: generación, trazabilidad, calidad y demostración integradas.
 - `src/contextual_simulation.py`, `src/contextual_audit.py`, `src/contextual_experiment.py`, `src/experiment_e03.py` y `src/experiment_e04.py`: controles contextuales, contraste compartido y corridas extensas.
+- `src/drift_simulation.py`, `src/drift_audit.py` y `src/experiment_e05.py`: controles cronológicos sintéticos y contraste de cambio marginal.
 - `tests/`: pruebas automatizadas de E00, E01, E02, validación y pipeline sintético.
 
 ## Flujo de trabajo

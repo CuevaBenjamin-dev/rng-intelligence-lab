@@ -17,6 +17,8 @@ Cada contraste requiere especificar antes de observar datos reales población, p
 
 E03/E04 sobre el cliente permanecen bloqueados por T004/T005/T007. Los controles contextuales de laboratorio se describen por separado en [E03](experiments/E03.md) y [E04](experiments/E04.md); sus resultados exclusivamente sintéticos no prueban H03/H04 sobre el cliente.
 
+El [protocolo sintético E05](experiments/E05.md) fija un corte cronológico y compara distribuciones **marginales** entre ventanas. Un sesgo marginal estacionario puede persistir sin cambio temporal; la dependencia temporal puede invalidar permutaciones libres; *concept drift* estricto exige estudiar una relación condicional. E05 no prueba H05/H06 sobre el cliente ni sustituye un diseño real aprobado.
+
 ## Piloto, exploración y confirmación
 
 Una muestra piloto mínima exige permiso específico de calidad según [AUDIT_SCOPE.md](AUDIT_SCOPE.md). Sirve para comprobar contrato, relojes, disponibilidad y faltantes, no para reclamar evidencia confirmatoria. La exploración puede generar hipótesis en datos autorizados para ese fin, pero sus resultados se rotulan como exploratorios. Antes de evaluar una muestra confirmatoria independiente deben aprobarse alcance, hipótesis, métrica primaria, tamaño, cortes temporales, exclusiones y multiplicidad. No reutilizar en la prueba final eventos vistos en piloto o exploración.
