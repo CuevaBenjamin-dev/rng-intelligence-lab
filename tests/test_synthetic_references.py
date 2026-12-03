@@ -26,3 +26,10 @@ class SyntheticReferencesTests(unittest.TestCase):
                 fit_reference(kind, values, conditions, smooth)
         with self.assertRaises(ValueError):
             fit_reference("global", labels, groups).predict("C")
+
+    def test_huge_smoothing_is_rejected_cleanly(self):
+        for smoothing in (10 ** 1000, 1e308):
+            with self.assertRaises(ValueError):
+                fit_reference("global", (1,), ("A",), smoothing)
+        with self.assertRaises(ValueError):
+            fit_reference("global", (1,) * 1_000, ("A",) * 1_000, 5e-324)

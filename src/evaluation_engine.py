@@ -3,6 +3,8 @@
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
+from hashlib import sha256
+import json
 from math import sqrt
 from random import Random
 from statistics import mean, stdev
@@ -23,6 +25,11 @@ class FrozenEvaluation:
     validation_losses: tuple[float, ...]
     training_indices: tuple[int, ...]
     validation_indices: tuple[int, ...]
+    session_id: str
+    boundaries: tuple[int, int, int]
+    training_event_ids: tuple[str, ...]
+    validation_event_ids: tuple[str, ...]
+    fit_fingerprint: str
 
 
 @dataclass(frozen=True)
@@ -70,11 +77,38 @@ def _labels(rows: tuple) -> tuple[int, ...]:
     return tuple(row.label for row in rows)
 
 
-def fit_and_select(split: EvaluationSplit, groups: tuple[str, ...]) -> FrozenEvaluation:
-    if len(groups) != split.boundaries[2] or any(group not in ("A", "B") for group in groups):
-        raise ValueError("pre-event A/B groups must align with original indices")
+def _fit_identity(split: EvaluationSplit, groups: tuple[str, ...]) -> tuple[str, tuple[str, ...], tuple[str, ...], str]:
+    """Fingerprint only train/validation inputs; never read test labels or groups."""
     if not split.train or not split.validation:
         raise ValueError("train and validation must be nonempty")
+    fitted_rows = (*split.train, *split.validation)
+    if len(groups) != split.boundaries[2] or any(
+            type(groups[row.index]) is not str or groups[row.index] not in ("A", "B")
+            for row in fitted_rows):
+        raise ValueError("training/validation groups must align with original indices")
+    sessions = {row.normalized["session_id"] for row in fitted_rows}
+    if len(sessions) != 1:
+        raise ValueError("one fitted session is required")
+    session = sessions.pop()
+    train_ids = tuple(row.normalized["event_id"] for row in split.train)
+    validation_ids = tuple(row.normalized["event_id"] for row in split.validation)
+    payload = {
+        "session_id": session,
+        "boundaries": split.boundaries,
+        "train": [(row.index, row.normalized["event_id"], row.normalized["sequence_number"],
+                   row.label, groups[row.index]) for row in split.train],
+        "validation": [(row.index, row.normalized["event_id"], row.normalized["sequence_number"],
+                        row.label, groups[row.index]) for row in split.validation],
+    }
+    fingerprint = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                   ensure_ascii=True).encode("utf-8")).hexdigest()
+    return session, train_ids, validation_ids, fingerprint
+
+
+def fit_and_select(split: EvaluationSplit, groups: tuple[str, ...]) -> FrozenEvaluation:
+    if any(split.excluded):
+        raise ValueError("complete synthetic run required for probabilistic evaluation")
+    session, train_ids, validation_ids, fingerprint = _fit_identity(split, groups)
     labels = _labels(split.train)
     train_groups = _groups(split.train, groups)
     references = tuple(fit_reference(kind, labels, train_groups) for kind in KINDS)
@@ -86,19 +120,27 @@ def fit_and_select(split: EvaluationSplit, groups: tuple[str, ...]) -> FrozenEva
     selected = KINDS[min(range(len(KINDS)), key=lambda index: (losses[index], index))]
     return FrozenEvaluation(references, selected, losses,
                             tuple(row.index for row in split.train),
-                            tuple(row.index for row in split.validation))
+                            tuple(row.index for row in split.validation), session,
+                            split.boundaries, train_ids, validation_ids, fingerprint)
 
 
 def evaluate_frozen(frozen: FrozenEvaluation, split: EvaluationSplit,
                     groups: tuple[str, ...]) -> RunResult:
-    if len(groups) != split.boundaries[2] or any(group not in ("A", "B") for group in groups):
-        raise ValueError("groups must align with original indices")
-    if (tuple(row.index for row in split.train) != frozen.training_indices
+    if any(split.excluded):
+        raise ValueError("complete synthetic run required for probabilistic evaluation")
+    session, train_ids, validation_ids, fingerprint = _fit_identity(split, groups)
+    if (split.boundaries != frozen.boundaries or session != frozen.session_id
+            or train_ids != frozen.training_event_ids
+            or validation_ids != frozen.validation_event_ids
+            or fingerprint != frozen.fit_fingerprint
+            or tuple(row.index for row in split.train) != frozen.training_indices
             or tuple(row.index for row in split.validation) != frozen.validation_indices):
-        raise ValueError("frozen procedure belongs to different training/validation rows")
+        raise ValueError("frozen procedure belongs to different fitting inputs")
     if not split.test:
         raise ValueError("test must be nonempty")
     labels, test_groups = _labels(split.test), _groups(split.test, groups)
+    if any(type(group) is not str or group not in ("A", "B") for group in test_groups):
+        raise ValueError("test groups must be A/B")
     metrics = {kind: score_predictions(labels, tuple(ref.predict(group) for group in test_groups))
                for kind, ref in zip(KINDS, frozen.references)}
     metrics["selected"] = metrics[frozen.selected]
@@ -106,8 +148,9 @@ def evaluate_frozen(frozen: FrozenEvaluation, split: EvaluationSplit,
                      split.excluded, frozen.validation_losses)
 
 
-def evaluate_batch(batch: SimulationBatch, *, require_complete: bool = True) -> RunResult:
-    if len(batch.groups) != len(batch.events):
+def evaluate_batch(batch: SimulationBatch) -> RunResult:
+    if (len(batch.groups) != len(batch.events)
+            or any(type(group) is not str or group not in ("A", "B") for group in batch.groups)):
         raise ValueError("group metadata and event count disagree")
     # The abstract group is pre-event metadata, so its shared timestamps need evidence.
     for event in batch.events:
@@ -123,7 +166,7 @@ def evaluate_batch(batch: SimulationBatch, *, require_complete: bool = True) -> 
         except (KeyError, AttributeError, TypeError, ValueError) as exc:
             raise ValueError("abstract pre-event group requires valid prior availability") from exc
     split = split_pipeline(run_pipeline(batch.events), batch.config.train_end,
-                           batch.config.validation_end, require_complete=require_complete)
+                           batch.config.validation_end, require_complete=True)
     return evaluate_frozen(fit_and_select(split, batch.groups), split, batch.groups)
 
 

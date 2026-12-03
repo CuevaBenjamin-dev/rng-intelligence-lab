@@ -28,9 +28,9 @@ class MetricSummary:
 
 def validate_probabilities(probabilities: Sequence[float]) -> tuple[float, ...]:
     if (not isinstance(probabilities, (tuple, list)) or len(probabilities) != 36
-            or any(type(value) not in (int, float) or not isfinite(value) or value < 0
-                   for value in probabilities)):
-        raise ValueError("exactly 36 finite nonnegative probabilities are required")
+            or any(type(value) not in (int, float) or value < 0 or value > 1
+                   or not isfinite(value) for value in probabilities)):
+        raise ValueError("exactly 36 finite probabilities in [0, 1] are required")
     if abs(sum(probabilities) - 1.0) > TOLERANCE:
         raise ValueError("probabilities must sum to one within 1e-10")
     return tuple(probabilities)

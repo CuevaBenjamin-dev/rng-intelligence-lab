@@ -37,6 +37,12 @@ class ProbabilityMetricsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 score_predictions(labels, vectors)
 
+    def test_rejects_component_over_one_and_huge_integer(self):
+        for vector in ((1.00000000005,) + (0.0,) * 35,
+                       (10 ** 1000,) + (0,) * 35):
+            with self.assertRaises(ValueError):
+                validate_probabilities(vector)
+
     def test_no_mutation(self):
         vector = [1 / 36] * 36
         predictions = [vector]

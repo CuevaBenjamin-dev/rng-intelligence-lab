@@ -17,9 +17,16 @@ def _labels(labels: Sequence[int]) -> None:
         raise ValueError("labels must be integers 1..36")
 
 
-def _smoothing(value: float) -> None:
-    if type(value) not in (int, float) or not isfinite(value) or value <= 0:
+def _smoothing(value: float) -> float:
+    if type(value) not in (int, float) or value <= 0:
         raise ValueError("smoothing must be finite and positive")
+    try:
+        converted = float(value)
+    except OverflowError as exc:
+        raise ValueError("smoothing must be finite and positive") from exc
+    if not isfinite(converted):
+        raise ValueError("smoothing must be finite and positive")
+    return converted
 
 
 def _frequency(labels: Sequence[int], smoothing: float) -> tuple[float, ...]:
@@ -27,7 +34,12 @@ def _frequency(labels: Sequence[int], smoothing: float) -> tuple[float, ...]:
     for label in labels:
         counts[label - 1] += 1
     total = sum(counts)
-    return validate_probabilities(tuple(value / total for value in counts))
+    if not isfinite(total):
+        raise ValueError("smoothing and sample size must have finite total")
+    probabilities = tuple(value / total for value in counts)
+    if any(probability == 0 for probability in probabilities):
+        raise ValueError("smoothing underflowed to zero probability")
+    return validate_probabilities(probabilities)
 
 
 @dataclass(frozen=True)
@@ -51,7 +63,7 @@ def fit_reference(kind: Kind, labels: Sequence[int], groups: Sequence[str],
     if kind not in ("uniform", "global", "conditional") or type(kind) is not str:
         raise ValueError("unknown reference")
     _labels(labels)
-    _smoothing(smoothing)
+    smoothing = _smoothing(smoothing)
     if (not isinstance(groups, (list, tuple)) or len(groups) != len(labels)
             or any(type(group) is not str or group not in GROUPS for group in groups)):
         raise ValueError("groups must align with labels and be A/B")

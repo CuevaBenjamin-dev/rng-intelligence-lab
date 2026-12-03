@@ -1,11 +1,15 @@
 import unittest
 from copy import deepcopy
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
 
 from src.data_pipeline import run_pipeline
 from src.evaluation_engine import evaluate_batch, evaluate_frozen, fit_and_select, run_scenario
 from src.evaluation_simulation import (SCENARIOS, SimulationBatch, SimulationConfig,
                                        generate_batch, mechanism_probabilities)
 from src.evaluation_split import split_pipeline
+from src.experiment_e06 import main
 
 
 class EvaluationEngineTests(unittest.TestCase):
@@ -42,8 +46,11 @@ class EvaluationEngineTests(unittest.TestCase):
             event["result"] = 1
         changed = split_pipeline(run_pipeline(altered), 24, 32, require_complete=True)
         self.assertEqual(frozen, fit_and_select(changed, batch.groups))
+        self.assertEqual(frozen.fit_fingerprint, fit_and_select(changed, batch.groups).fit_fingerprint)
+        before = deepcopy(frozen)
         self.assertNotEqual(evaluate_frozen(frozen, split, batch.groups).metrics["uniform"].top1,
                             evaluate_frozen(frozen, changed, batch.groups).metrics["uniform"].top1)
+        self.assertEqual(frozen, before)
 
     def test_future_events_do_not_change_earlier_preparation(self):
         batch = generate_batch(SimulationConfig("uniform", 41, 20, 12, 16))
@@ -62,10 +69,67 @@ class EvaluationEngineTests(unittest.TestCase):
         changed = SimulationBatch(tuple(damaged), batch.groups, batch.config)
         with self.assertRaises(ValueError):
             evaluate_batch(changed)
-        result = evaluate_batch(changed, require_complete=False)
-        self.assertEqual(result.excluded, (0, 1, 0))
-        self.assertEqual(result.test_indices, tuple(range(16, 20)))
+        split = split_pipeline(run_pipeline(changed.events), 12, 16)
+        self.assertEqual(split.excluded, (0, 1, 0))
+        self.assertEqual(tuple(row.index for row in split.test), tuple(range(16, 20)))
         self.assertEqual(batch.events, tuple(original))
+
+    def test_future_duplicates_cannot_produce_partial_evaluation(self):
+        batch = generate_batch(SimulationConfig("uniform", 51, 20, 12, 16))
+        for field, value in (("event_id", batch.events[1]["event_id"]),
+                             ("sequence_number", batch.events[1]["sequence_number"])):
+            events = deepcopy(batch.events)
+            events[18][field] = value
+            changed = SimulationBatch(tuple(events), batch.groups, batch.config)
+            split = split_pipeline(run_pipeline(changed.events), 12, 16)
+            self.assertTrue(split.excluded[0] >= 1)
+            self.assertTrue(split.excluded[2] >= 1)
+            with self.assertRaises(ValueError):
+                evaluate_batch(changed)
+            with self.assertRaises((TypeError, ValueError)):
+                evaluate_batch(changed, require_complete=False)
+
+    def test_future_group_invalidates_batch_but_not_fit_inputs(self):
+        batch = generate_batch(SimulationConfig("uniform", 52, 20, 12, 16))
+        split = split_pipeline(run_pipeline(batch.events), 12, 16, require_complete=True)
+        groups = list(batch.groups)
+        groups[18] = "invalid"
+        self.assertEqual(fit_and_select(split, batch.groups), fit_and_select(split, tuple(groups)))
+        with self.assertRaises(ValueError):
+            evaluate_batch(SimulationBatch(batch.events, tuple(groups), batch.config))
+
+    def test_frozen_identity_rejects_other_run_and_modified_fit_data(self):
+        batch = generate_batch(SimulationConfig("uniform", 53, 20, 12, 16, run_id=0))
+        split = split_pipeline(run_pipeline(batch.events), 12, 16, require_complete=True)
+        frozen = fit_and_select(split, batch.groups)
+        other = generate_batch(SimulationConfig("uniform", 54, 20, 12, 16, run_id=1))
+        other_split = split_pipeline(run_pipeline(other.events), 12, 16, require_complete=True)
+        with self.assertRaises(ValueError):
+            evaluate_frozen(frozen, other_split, other.groups)
+        for index in (1, 13):
+            events = deepcopy(batch.events)
+            events[index]["result"] = events[index]["result"] % 36 + 1
+            changed = split_pipeline(run_pipeline(events), 12, 16, require_complete=True)
+            with self.assertRaises(ValueError):
+                evaluate_frozen(frozen, changed, batch.groups)
+        events = deepcopy(batch.events)
+        events[1]["event_id"] = "synthetic-altered-training-id"
+        changed = split_pipeline(run_pipeline(events), 12, 16, require_complete=True)
+        with self.assertRaises(ValueError):
+            evaluate_frozen(frozen, changed, batch.groups)
+        groups = list(batch.groups)
+        groups[1] = "B" if groups[1] == "A" else "A"
+        with self.assertRaises(ValueError):
+            evaluate_frozen(frozen, split, tuple(groups))
+
+    def test_report_includes_calibration_for_each_reference(self):
+        summary = run_scenario("uniform", runs=1, observations=20, seed=72)
+        output = StringIO()
+        with patch("src.experiment_e06.SCENARIOS", ("uniform",)), patch(
+                "src.experiment_e06.run_scenario", return_value=summary), redirect_stdout(output):
+            main()
+        self.assertEqual(output.getvalue().count("calibración top1"), 16)
+        self.assertIn("n=0", output.getvalue())
 
     def test_small_integration_paired_and_independent_seeds(self):
         first = run_scenario("uniform", runs=2, observations=20, seed=72)
