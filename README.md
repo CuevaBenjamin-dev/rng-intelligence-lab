@@ -13,6 +13,7 @@ python -m src.experiment_e01
 python -m src.experiment_e02
 python -m src.experiment_pipeline
 python -m src.experiment_data_validation
+python -m src.experiment_e06
 python -m unittest discover -s tests -v
 ```
 
@@ -82,6 +83,14 @@ El [protocolo E05](docs/experiments/E05.md) se publicó en un commit separado an
 
 `prepare_windows` conserva índices y sesiones; excluye filas inválidas sin desplazar el corte. Una corrida principal con exclusiones se declara no conforme. El reporte incluye conteos de las 36 categorías por ventana, denominadores, Pearson, valor p cuando procede, V de Cramér, distancia de variación total, tasas de rechazo e intervalos Wilson. Con una sola categoría observada, V se informa como `null`. E05 examina cambio **marginal**; un sesgo estacionario, dependencia temporal y un cambio en relaciones condicionales son preguntas distintas. Las corridas extensas no forman parte de CI ni aportan evidencia del cliente.
 
+## Evaluación probabilística sintética E06
+
+Lee el [protocolo E06](docs/experiments/E06.md), publicado por separado antes de las corridas principales. Ejecuta `python -m src.experiment_e06` desde la raíz; las cuatro condiciones de laboratorio realizan 100 corridas de 6000 eventos, con entrenamiento 3600, validación 1200 y prueba 1200. El comando es extenso y no forma parte de la CI por push. Los controles son uniforme estacionario, sesgo estacionario conocido, señal de un grupo abstracto A/B y cambio de categoría favorecida justo antes de prueba.
+
+`evaluation_split` fija cortes sobre índices originales y rechaza sesiones mezcladas o corridas incompletas. El grupo A/B es metadato inventado de la simulación, generado antes del resultado y asociado por índice; no es una columna habilitada del contrato real. `synthetic_references` ajusta solo con entrenamiento una frecuencia global y otra por grupo, ambas con pseudoconteo 1, además de la referencia uniforme fija. Validación selecciona por menor log loss, con desempate uniforme→global→condicional. La selección y los parámetros quedan congelados antes de prueba; no se reajustan con ella.
+
+La métrica primaria es log loss natural. Se reportan también Brier multicategoría como suma sobre las 36 clases, exactitud top-1 con desempate por menor categoría, calibración descriptiva top-1 por intervalos predefinidos de probabilidad pronosticada, y diferencias pareadas de log loss frente a uniforme y frecuencia global. Los intervalos descriptivos del 95 % usan la corrida como unidad. Una probabilidad verdadera cero produce pérdida infinita, sin recorte silencioso; las referencias de E06 mantienen probabilidades positivas. La validez estructural no convierte otras variables en candidatas predictivas generales. Los resultados solo evalúan el procedimiento sintético y no desbloquean análisis del cliente.
+
 ## Archivos centrales
 
 - `PROJECT_MEMORY.md`: memoria técnica, hipótesis, alcance, decisiones, evidencias y roadmap.
@@ -91,6 +100,7 @@ El [protocolo E05](docs/experiments/E05.md) se publicó en un commit separado an
 - [Protocolo científico](docs/SCIENTIFIC_PROTOCOL.md): hipótesis y evaluación cronológica propuestas (T005).
 - [Protocolos E03 y E04](docs/experiments/E03.md) y [E04](docs/experiments/E04.md): diseños contextuales sintéticos fijados antes de la evaluación.
 - [Protocolo E05](docs/experiments/E05.md): ventanas y mecanismos de cambio marginal sintéticos fijados antes de las corridas.
+- [Protocolo E06](docs/experiments/E06.md): particiones, referencias, métricas y mecanismos de evaluación sintética fijados antes de las corridas.
 - `src/baseline.py`: primer control sintético E00.
 - `src/statistical_audit.py`: generadores, frecuencias y prueba chi-cuadrado E01.
 - `src/experiment_e01.py`: corridas y reporte sintético E01.
@@ -99,6 +109,7 @@ El [protocolo E05](docs/experiments/E05.md) se publicó en un commit separado an
 - `src/synthetic_events.py`, `src/data_pipeline.py`, `src/data_quality.py` y `src/experiment_pipeline.py`: generación, trazabilidad, calidad y demostración integradas.
 - `src/contextual_simulation.py`, `src/contextual_audit.py`, `src/contextual_experiment.py`, `src/experiment_e03.py` y `src/experiment_e04.py`: controles contextuales, contraste compartido y corridas extensas.
 - `src/drift_simulation.py`, `src/drift_audit.py` y `src/experiment_e05.py`: controles cronológicos sintéticos y contraste de cambio marginal.
+- `src/evaluation_simulation.py`, `src/evaluation_split.py`, `src/probability_metrics.py`, `src/synthetic_references.py`, `src/evaluation_engine.py` y `src/experiment_e06.py`: generación, partición, referencias y evaluación E06.
 - `tests/`: pruebas automatizadas de E00, E01, E02, validación y pipeline sintético.
 
 ## Flujo de trabajo
