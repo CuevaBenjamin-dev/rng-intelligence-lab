@@ -4,12 +4,12 @@
 
 ## Propósito y límites
 
-El objetivo final es evaluar con evidencia la distribución, independencia y posible predictibilidad de resultados declarados como enteros de 1 a 36, recomendar mitigaciones cuando proceda y revalidarlas. Los controles E00–E05 solo prueban el laboratorio con datos sintéticos; E05 permanece en rama de revisión. No hay datos, acceso, autorización verificable ni hallazgos del cliente.
+El objetivo final es evaluar con evidencia la distribución, independencia y posible predictibilidad de resultados declarados como enteros de 1 a 36, recomendar mitigaciones cuando proceda y revalidarlas. Los controles E00–E06 solo prueban el laboratorio con datos sintéticos; E00–E05 están integrados y E06 está en rama de revisión. No hay datos, acceso, autorización verificable ni hallazgos del cliente.
 
 | Fase | Actividad propuesta | Estado |
 |---|---|---|
 | Preparación | Acordar preguntas, activos, fuentes, métricas, riesgos y responsables | Este borrador; T004 pendiente |
-| Laboratorio | Controles sintéticos locales y pruebas reproducibles | E00–E04 integrados; E05 en revisión |
+| Laboratorio | Controles sintéticos locales y pruebas reproducibles | E00–E05 integrados; E06 en revisión |
 | Piloto de calidad | Recibir muestra mínima solo con permiso específico y controles de seguridad | Pendiente; no habilita análisis confirmatorio |
 | Contrato validado | Revisar esquema, tiempos, procedencia y calidad con muestra piloto autorizada | Pendiente de piloto |
 | Evaluación | Auditoría estadística y, solo si se justifica, comparación predictiva fuera de muestra | Bloqueada por T004, T005 y T007 |

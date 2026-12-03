@@ -1,6 +1,6 @@
 # Protocolo científico preliminar — T005
 
-**Estado:** borrador para preregistro y aprobación antes de datos reales. No fija tamaño muestral, potencia ni resultado esperado del cliente. Ver [alcance](AUDIT_SCOPE.md), [contrato](DATA_CONTRACT.md) y `PROJECT_MEMORY.md` §§2–5. E00–E02 son controles sintéticos, no evidencia del sistema del cliente.
+**Estado:** borrador para preregistro y aprobación antes de datos reales. No fija tamaño muestral, potencia ni resultado esperado del cliente. Ver [alcance](AUDIT_SCOPE.md), [contrato](DATA_CONTRACT.md) y `PROJECT_MEMORY.md` §§2–5. E00–E06 son controles sintéticos, no evidencia del sistema del cliente.
 
 ## Preguntas e hipótesis existentes
 
@@ -18,6 +18,8 @@ Cada contraste requiere especificar antes de observar datos reales población, p
 E03/E04 sobre el cliente permanecen bloqueados por T004/T005/T007. Los controles contextuales de laboratorio se describen por separado en [E03](experiments/E03.md) y [E04](experiments/E04.md); sus resultados exclusivamente sintéticos no prueban H03/H04 sobre el cliente.
 
 El [protocolo sintético E05](experiments/E05.md) fija un corte cronológico y compara distribuciones **marginales** entre ventanas. Un sesgo marginal estacionario puede persistir sin cambio temporal; la dependencia temporal puede invalidar permutaciones libres; *concept drift* estricto exige estudiar una relación condicional. E05 no prueba H05/H06 sobre el cliente ni sustituye un diseño real aprobado.
+
+El [protocolo sintético E06](experiments/E06.md) fija tres particiones cronológicas por índice original, tres referencias probabilísticas sencillas y selección exclusivamente por validación. La prueba final evalúa procedimientos congelados con log loss, Brier, exactitud top-1 y calibración descriptiva; la corrida independiente es la unidad de incertidumbre. Sus controles de laboratorio no desbloquean T008/T009 ni permiten trasladar sus efectos o tamaños muestrales al cliente.
 
 ## Piloto, exploración y confirmación
 
